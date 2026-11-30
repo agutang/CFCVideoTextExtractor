@@ -9,7 +9,7 @@ from models.preset import Preset, ExtractionItem
 from gui.video_preview import VideoPreview
 from gui.extraction_editor import RegionEditor, ImageEditor, ItemEditor, number
 from core.video_reader import VideoReader
-from core.analysis_worker import AnalysisWorker
+from gui.batch_analysis import BatchAnalysis
 from core.extraction_processor import Processor
 from services.output_writer import timestamp, format_row
 from services.configuration import data_dir, presets_dir, save_language
@@ -43,7 +43,7 @@ class TestWorker(QThread):
             if processor:
                 processor.close()
 
-class MainWindow(QMainWindow):
+class MainWindow(BatchAnalysis, QMainWindow):
     def __init__(self):
         super().__init__()
         presets_dir()
@@ -73,7 +73,7 @@ class MainWindow(QMainWindow):
         left_layout = QVBoxLayout(left)
         self.preview = VideoPreview()
         self.preview.selected.connect(self.region_selected)
-        self.preview.video_dropped.connect(self.load_video)
+        self.preview.video_dropped.connect(self.register_videos)
         left_layout.addWidget(self.preview, 1)
         self.timeline = QSlider(Qt.Horizontal)
         self.timeline.setRange(0, 0)
@@ -105,6 +105,7 @@ class MainWindow(QMainWindow):
         self.progress = QProgressBar()
         run.addWidget(self.progress, 1)
         layout.addLayout(run)
+        self.init_queue(layout)
         self.status = QLabel(tr('준비'))
         layout.addWidget(self.status)
         self.logs = QPlainTextEdit()
@@ -127,6 +128,7 @@ class MainWindow(QMainWindow):
         set_language(language)
         localize_widgets(self)
         self.update_list(self.items.currentRow())
+        self.refresh_queue()
         if hasattr(self, '_last_progress'):
             self.on_progress(*self._last_progress)
 
@@ -312,16 +314,16 @@ class MainWindow(QMainWindow):
         self.refresh_regions()
 
     def open_video(self):
-        path, _ = QFileDialog.getOpenFileName(self, tr('영상 선택'), '', tr('영상 (*.mkv *.mp4)'))
-        self.load_video(path)
+        paths, _ = QFileDialog.getOpenFileNames(self, tr('영상 선택'), '', tr('영상 (*.mkv *.mp4)'))
+        self.register_videos(paths)
 
-    def load_video(self, path):
+    def load_video(self, path, position=0):
         if not path:
             return
         def action():
             reader = VideoReader(path)
             try:
-                time, frame = next(reader.frames())
+                time, frame = reader.at(position) if position else next(reader.frames())
             except Exception:
                 reader.close()
                 raise
@@ -336,6 +338,10 @@ class MainWindow(QMainWindow):
 
     def show_frame(self, time, frame):
         self.current_time = time
+        for job in self.jobs:
+            if job.path == self.video:
+                job.position = time
+                break
         self.preview.set_frame(frame)
         self.position.setValue(time)
         self.timeline.setValue(round(time*1000))
@@ -395,42 +401,6 @@ class MainWindow(QMainWindow):
         self.start_button.setEnabled(not running)
         for button in (self.pause_button, self.resume_button, self.stop_button):
             button.setEnabled(running)
-
-    def start_analysis(self):
-        def action():
-            if not self.video:
-                raise ValueError(tr('먼저 영상을 선택하세요.'))
-            preset = self.sync()
-            if not any(i.enabled for i in preset.items):
-                raise ValueError(tr('활성화된 추출 항목이 없습니다.'))
-            output = (Path(preset.output_directory) if preset.output_directory else Path(self.video).parent) / (Path(self.video).stem+'.txt')
-            overwrite = output.exists()
-            if overwrite and QMessageBox.question(self, tr('덮어쓰기 확인'), tr('{0}\n기존 결과를 덮어쓸까요?').format(output)) != QMessageBox.Yes:
-                return
-            self.worker = AnalysisWorker(self.video, preset, output, overwrite)
-            self.worker.message.connect(self.log)
-            self.worker.failed.connect(self.error)
-            self.worker.progress.connect(self.on_progress)
-            self.worker.finished.connect(lambda: self.set_running(False))
-            self.set_running(True)
-            self.progress.setValue(0)
-            self.worker.start()
-        self.guarded(action)
-
-    def on_progress(self, time, detected, completed, pending):
-        self._last_progress = time, detected, completed, pending
-        duration = self.reader.duration if self.reader else 0
-        self.progress.setValue(min(100, int(time/duration*100)) if duration else 0)
-        self.status.setText(tr('{0} / {1} | 감지 {2} | 기록 {3} | 대기 {4}').format(timestamp(time), timestamp(duration), detected, completed, pending))
-
-    def set_pause(self, paused):
-        if self.worker and self.worker.isRunning():
-            self.worker.pause(paused)
-            self.log(tr('일시정지 요청') if paused else tr('분석 재개'))
-
-    def stop_analysis(self):
-        if self.worker:
-            self.worker.stop()
 
     def populate(self, preset):
         self.loading = True
@@ -499,11 +469,21 @@ class MainWindow(QMainWindow):
             self.guarded(action)
 
     def closeEvent(self, event):
-        active = [w for w in (self.worker, self.test_worker) if w and w.isRunning()]
-        if active:
+        if not self.closing:
+            try:
+                if self.jobs and QMessageBox.question(self, tr('영상 목록'), tr('작업 상태를 저장할까요?')) == QMessageBox.Yes:
+                    self.save_session()
+                elif self.jobs:
+                    self.clear_session()
+            except Exception as exc:
+                self.error(str(exc))
+                event.ignore()
+                return
+            self.closing = True
             self.stop_analysis()
-            self.log(tr('작업 종료를 기다리는 중입니다. 종료 후 창을 다시 닫아 주세요.'))
+        if any(w and w.isRunning() for w in (self.worker, self.test_worker)):
             event.ignore()
+            QTimer.singleShot(100, self.close)
             return
         if self.reader:
             self.reader.close()

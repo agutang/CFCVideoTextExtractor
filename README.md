@@ -33,7 +33,7 @@ GUI 언어는 상단 **Language**에서 한국어·English·日本語 중 선택
 
 선택한 언어는 `%LOCALAPPDATA%/CFCVideoTextExtractor/settings.json`에 저장되며 다음 실행에도 적용됩니다. 설정이 없거나 손상되었거나 지원하지 않는 언어이면 한국어로 시작합니다. 언어 선택 창을 취소하면 기존 설정을 유지합니다. 언어 설정은 프리셋과 독립적입니다.
 
-1. **영상 선택** 또는 미리보기 영역으로 파일 하나를 드래그 앤 드롭하여 MP4/MKV를 엽니다. 해상도, FPS, 길이를 확인하고 슬라이더·초 이동·이전/다음 프레임으로 위치를 조절합니다.
+1. **영상 선택** 또는 미리보기 영역으로 MP4/MKV 파일을 하나 이상 드래그 앤 드롭하여 등록합니다. 해상도, FPS, 길이를 확인하고 슬라이더·초 이동·이전/다음 프레임으로 위치를 조절합니다.
 2. **이벤트 감지** 탭에서 PNG/JPG 기준 이미지를 선택합니다. 영상 위를 드래그하거나 X/Y/폭/높이를 입력합니다. 좌표는 화면 크기와 무관한 원본 픽셀 좌표입니다.
 3. 임계값(기본 0.9), 탐색 간격(기본 0.2초), 지연(기본 0), 연속 미감지 시간(기본 0)을 설정합니다. 짧은 이벤트를 모두 검사하려면 간격을 0으로 지정합니다. 다중 스케일은 `0.8, 1, 1.2`처럼 입력합니다.
 4. **추출 항목** 탭에서 OCR/이미지 항목을 추가합니다. 목록에서 항목을 선택하고 설정합니다. 이 탭에서 드래그하면 선택 항목의 영역이 바뀝니다. **항목 편집 적용**으로 목록 표시를 갱신합니다. 항목을 바꾸거나 분석·저장할 때도 편집 내용이 적용됩니다. 활성화를 끄면 해당 항목은 분석과 출력에서 제외됩니다. 위/아래로 출력 순서를 변경합니다.
@@ -65,7 +65,7 @@ GUI 언어는 상단 **Language**에서 한국어·English·日本語 중 선택
 
 의존성 설치 → 테스트 → PyInstaller onedir 빌드 순서입니다. 결과는 `dist/CFCVideoTextExtractor/CFCVideoTextExtractor.exe`입니다. EXE만 복사하지 말고 `_internal`을 포함한 **폴더 전체**를 배포하세요. Python이 없는 Windows x64 PC에서 실행하도록 Python·Qt·OpenCV·PyAV·Tesseract 라이브러리를 포함합니다. 언어 모델 포함 여부는 빌드 당시 `resources/tessdata/` 내용에 따릅니다. 모델을 포함하지 않으면 대상 PC에서 TESSDATA_PREFIX로 로컬 모델을 지정해야 합니다. 배포 전 실제 대상 Windows에서 검사하세요.
 
-사용자 데이터와 진단 로그는 `%LOCALAPPDATA%/CFCVideoTextExtractor/`에 저장합니다. JSON 프리셋은 저장 대화상자에서 선택한 위치에 저장합니다. 실행 도중 쓰기 권한/잠금/디코딩 오류는 오류창과 로그로 안내합니다. 중단은 현재 OCR 호출이 종료된 후 반영될 수 있으며 OCR 제한시간은 항목당 30초입니다. 작업 중 창 닫기를 요청하면 중단하고, 종료가 끝난 뒤 다시 닫도록 안내합니다.
+사용자 데이터와 진단 로그는 `%LOCALAPPDATA%/CFCVideoTextExtractor/`에 저장합니다. JSON 프리셋은 저장 대화상자에서 선택한 위치에 저장합니다. 실행 도중 쓰기 권한/잠금/디코딩 오류는 오류창과 로그로 안내합니다. 중단은 현재 OCR 호출이 종료된 후 반영될 수 있으며 OCR 제한시간은 항목당 30초입니다. 종료할 때 목록이 있으면 작업 보존 여부를 묻고, 진행 중인 작업의 파일 기록과 스레드 종료를 기다립니다.
 
 ## 구조와 단계
 
@@ -97,3 +97,11 @@ GUI 언어는 상단 **Language**에서 한국어·English·日本語 중 선택
 Use the output formatting button to set a preset-wide template such as `{Name}: {Score}`. Field names must exactly match enabled extraction item names, including Korean or Japanese names. The dialog lists available fields. Use `{{` and `}}` for literal braces. Duplicate/empty names, unknown fields, invalid braces and format/conversion specifiers are rejected. Clear the template to restore the original ordered CSV output. With a template, its rendered result becomes one CSV field followed by the existing video timestamp. Image present/absent text and OCR fallback values remain available as field values. Templates are saved in JSON/ZIP presets; old presets default to an empty template. Unsupported old item formatting fields are discarded.
 
 File and folder selection uses native Windows dialogs; their standard controls follow Windows language settings.
+
+## 여러 영상 분석
+
+영상 선택 창에서 여러 파일을 선택하거나 미리보기로 끌어오세요. 두 번째 영상부터 분석 버튼 아래에 목록이 나타납니다. 제목을 누르면 접을 수 있습니다. 행을 클릭하면 해당 영상의 마지막 미리보기 위치로 돌아갑니다. 대기 행을 다른 대기 행으로 끌면 분석 순서가 바뀝니다.
+
+분석 시작을 누르면 그때의 설정으로 영상을 하나씩 분석합니다. 해상도가 다르면 프리셋 좌표를 확인하세요. 개별 영상의 상태 메뉴는 행을 우클릭해 열 수 있습니다. 영상이 하나면 상단 파일 정보에서 우클릭하세요. 개별 중단한 영상은 목록 맨 아래에 **분석 중단**으로 표시됩니다. 다른 대기 영상은 계속 분석합니다. 중단한 영상은 우클릭으로 **제거**하거나 **대기로 전환**할 수 있습니다. 대기로 전환하면 현재 순서에서 다시 처음부터 분석할 수 있습니다. 하단 분석 중단은 전체 작업을 끝냅니다. 재분석은 기존 TXT 덮어쓰기를 확인한 뒤 우선 대기시킵니다. 공통 출력 폴더에서 파일명이 충돌하면 폴더나 파일명을 조정하세요.
+
+종료할 때 보존을 선택하면 사용자 AppData에 목록 순서, 프리셋, 완료 상태와 미리보기 위치를 저장합니다. 다음 실행 때 복원한 뒤 분석 시작을 누르세요. 분석 중단 상태는 복원 후에도 유지됩니다. 대기 영상은 처음부터 분석합니다. 누락된 파일은 목록에 표시되며 우클릭 메뉴로 새로고침하거나 경로를 다시 지정할 수 있습니다.

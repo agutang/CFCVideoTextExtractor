@@ -32,7 +32,11 @@ def presets_dir():
     """Resolve from the application location, independent of the working directory."""
     root = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
     path = root / 'presets'
-    path.mkdir(parents=True, exist_ok=True)
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except PermissionError:
+        path = data_dir() / 'presets'
+        path.mkdir(parents=True, exist_ok=True)
     return path
 
 def data_dir():

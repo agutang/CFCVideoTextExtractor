@@ -5,7 +5,7 @@ from models.preset import Region
 
 class VideoPreview(QGraphicsView):
     selected = Signal(object)
-    video_dropped = Signal(str)
+    video_dropped = Signal(list)
 
     def __init__(self):
         super().__init__()
@@ -20,17 +20,19 @@ class VideoPreview(QGraphicsView):
         self.setAcceptDrops(True)
 
     @staticmethod
-    def dropped_video(mime):
+    def dropped_videos(mime):
         from pathlib import Path
         urls = mime.urls() if mime.hasUrls() else []
-        if len(urls) == 1 and urls[0].isLocalFile():
-            path = Path(urls[0].toLocalFile())
-            if path.is_file() and path.suffix.lower() in ('.mp4', '.mkv'):
-                return str(path)
-        return None
+        paths = []
+        for url in urls:
+            if url.isLocalFile():
+                path = Path(url.toLocalFile())
+                if path.is_file() and path.suffix.lower() in ('.mp4', '.mkv'):
+                    paths.append(str(path))
+        return paths
 
     def dragEnterEvent(self, event):
-        if self.dropped_video(event.mimeData()):
+        if self.dropped_videos(event.mimeData()):
             event.acceptProposedAction()
         else:
             event.ignore()
@@ -39,7 +41,7 @@ class VideoPreview(QGraphicsView):
         self.dragEnterEvent(event)
 
     def dropEvent(self, event):
-        path = self.dropped_video(event.mimeData())
+        path = self.dropped_videos(event.mimeData())
         if path:
             event.acceptProposedAction()
             self.video_dropped.emit(path)

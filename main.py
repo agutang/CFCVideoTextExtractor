@@ -15,6 +15,7 @@ def main():
     configure_app(app)
     window = MainWindow()
     window.show()
+    window.restore_session()
     sys.exit(app.exec())
 
 if __name__ == '__main__':

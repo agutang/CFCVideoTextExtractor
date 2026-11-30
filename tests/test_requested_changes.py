@@ -112,26 +112,28 @@ def test_frame_worker_without_reference(app, monkeypatch):
     assert '이벤트 감지 생략' in messages[0]
     assert 'True, 00:00:01.250' in messages[0]
 
-def test_drop_acceptance_and_loading(app, tmp_path):
+def test_drop_acceptance_and_loading(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.No)
+    monkeypatch.setattr("gui.batch_analysis.data_dir", lambda: tmp_path)
     from test_video_gui import make_video
     video = tmp_path/'video.MP4'
     make_video(video, [0, 40])
     mime = QMimeData()
     mime.setUrls([QUrl.fromLocalFile(str(video))])
-    assert VideoPreview.dropped_video(mime) == str(video)
+    assert VideoPreview.dropped_videos(mime) == [str(video)]
     window = MainWindow()
     event = QDropEvent(QPointF(2, 2), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier)
     window.preview.dropEvent(event)
     assert event.isAccepted()
     assert window.video == str(video)
     assert window.preview.frame is not None
-    for urls in [[QUrl('https://example.com/v.mp4')], [QUrl.fromLocalFile(str(tmp_path))], [QUrl.fromLocalFile(str(video))]*2]:
+    for urls in [[QUrl('https://example.com/v.mp4')], [QUrl.fromLocalFile(str(tmp_path))]]:
         mime.setUrls(urls)
-        assert VideoPreview.dropped_video(mime) is None
+        assert not VideoPreview.dropped_videos(mime)
     unsupported = tmp_path/'image.png'
     unsupported.touch()
     mime.setUrls([QUrl.fromLocalFile(str(unsupported))])
-    assert VideoPreview.dropped_video(mime) is None
+    assert not VideoPreview.dropped_videos(mime)
     window.close()
 
 def test_language_switch_keeps_user_data(app):
@@ -188,6 +190,7 @@ def test_no_help_button_and_native_dialog(app, monkeypatch):
     assert not any(b.text() == '?' for b in window.findChildren(QPushButton))
     kwargs = []
     monkeypatch.setattr(QFileDialog, 'getOpenFileName', lambda *a, **kw: (kwargs.append(kw) or '', ''))
+    monkeypatch.setattr(QFileDialog, 'getOpenFileNames', lambda *a, **kw: (kwargs.append(kw) or [], ''))
     window.open_video()
     window.load_preset()
     window.editor.image.browse()

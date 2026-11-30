@@ -127,6 +127,22 @@ OCR 확대/대비는 0.1~10이어야 합니다.|OCR zoom/contrast must be betwee
 '''  # Three columns: source Korean, English, Japanese.
 CATALOG = {parts[0]: {'en': parts[1], 'ja': parts[2]} for line in _rows.splitlines() if len(parts := line.split('|')) == 3}
 CATALOG.update({
+    '영상 목록': {'en': 'Video list', 'ja': '動画一覧'},
+    '분석 중': {'en': 'Analyzing', 'ja': '解析中'},
+    '대기로 전환': {'en': 'Return to waiting', 'ja': '待機に戻す'},
+    '완료': {'en': 'Completed', 'ja': '完了'},
+    '재분석': {'en': 'Analyze again', 'ja': '再解析'},
+    '제거': {'en': 'Remove', 'ja': '取り除く'},
+    '새로고침': {'en': 'Refresh', 'ja': '更新'},
+    '경로 재지정': {'en': 'Locate file', 'ja': 'ファイルを指定'},
+    '파일 없음': {'en': 'Missing file', 'ja': 'ファイルなし'},
+    '결과 파일 경로 중복': {'en': 'Conflicting output path', 'ja': '出力先が重複しています'},
+    '해상도가 달라 프리셋 좌표가 맞지 않을 수 있습니다.': {'en': 'Video sizes differ. Preset coordinates may not fit.', 'ja': '解像度が異なるため、プリセット座標が合わない場合があります。'},
+    '영상 정보가 다릅니다. 변경할까요?': {'en': 'Video metadata differs. Use this file?', 'ja': '動画情報が異なります。このファイルを使用しますか？'},
+    '이전 작업을 복원할까요?': {'en': 'Restore the previous session?', 'ja': '前回の作業を復元しますか？'},
+    '작업 상태를 저장할까요?': {'en': 'Save this session?', 'ja': '作業状態を保存しますか？'},
+})
+CATALOG.update({
     '{0}\n기존 결과를 덮어쓸까요?': {'en': '{0}\nOverwrite existing results?', 'ja': '{0}\n既存の結果を上書きしますか？'},
     '이미지가 없습니다. 해당 이미지 선택 버튼으로 경로를 다시 지정하세요.\n': {'en': 'Images are missing. Use Choose image to update the paths.\n', 'ja': '画像が見つかりません。画像選択ボタンでパスを指定し直してください。\n'},
     '작업 종료를 기다리는 중입니다. 종료 후 창을 다시 닫아 주세요.': {'en': 'Waiting for the task to stop. Close the window again after it finishes.', 'ja': '処理の終了を待っています。終了後にもう一度ウィンドウを閉じてください。'},
